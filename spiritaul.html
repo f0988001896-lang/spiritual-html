@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>靈修筆記｜本機儲存</title>
+  <style>
+    :root{
+      --bg:#0b1020; --card:#131a33; --muted:#8fa3c9; --text:#e9efff; --acc:#7aa2ff; --acc2:#52e6c8; --danger:#ff6b6b;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,#0a0f1f,#0f1630);color:var(--text);font:16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, "Helvetica Neue", Arial, "Apple Color Emoji","Segoe UI Emoji"}
+    .wrap{max-width:1100px;margin:0 auto;padding:16px}
+    header{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:12px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .brand h1{font-size:18px;margin:0}
+    .tag{font-size:12px;color:var(--muted);border:1px solid #2a3766;padding:2px 6px;border-radius:999px}
+    .bar{display:flex;gap:8px;flex-wrap:wrap}
+    button, .btn{background:#1c2852;border:1px solid #2a3766;color:var(--text);padding:8px 12px;border-radius:12px;cursor:pointer}
+    button:hover{border-color:#3750a5}
+    button.primary{background:linear-gradient(180deg,#2846a5,#1e2f7a);border-color:#3750a5}
+    button.ghost{background:transparent}
+    button.danger{background:#3a1820;border-color:#7a2a38}
+    input, select, textarea{width:100%;background:#0f1733;border:1px solid #2a3766;color:var(--text);padding:10px;border-radius:12px}
+    textarea{min-height:110px;resize:vertical}
+    .grid{display:grid;grid-template-columns:1fr;gap:12px}
+    @media(min-width:900px){
+      .grid{grid-template-columns:320px 1fr}
+      .list{max-height:calc(100vh - 170px);overflow:auto}
+    }
+    .card{background:var(--card);border:1px solid #1f2a52;border-radius:16px;padding:12px}
+    .muted{color:var(--muted)}
+    .row{display:flex;gap:8px;align-items:center}
+    .row.right{justify-content:flex-end}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;background:#16224a;border:1px solid #2a3766;color:#b8c6ea;font-size:12px}
+    .item{border:1px solid #1f2a52;border-radius:14px;padding:10px;margin-bottom:8px;background:#0f1733;cursor:pointer}
+    .item.active{border-color:#3e66ff;background:#131c3e}
+    .item .title{font-weight:600}
+    .item .meta{font-size:12px;color:#9eb1da;margin-top:2px}
+    .section-title{font-size:13px;color:#b8c6ea;margin:6px 0}
+    .footer{opacity:.8;font-size:12px;margin-top:10px}
+    .inline{display:inline}
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .warn{color:#ffd9a1}
+    .hide{display:none}
+    .tabs{display:flex;gap:8px;margin:8px 0}
+    .tab{flex:1;text-align:center;padding:10px;border:1px solid #2a3766;border-radius:12px;background:#0f1733;cursor:pointer}
+    .tab.active{background:#1b2a5a;border-color:#3e66ff}
+    a.link{color:var(--acc)} a.link:hover{text-decoration:underline}
+    .chip{display:inline-block;padding:2px 8px;border-radius:999px;background:#0e2132;border:1px solid #244b60;font-size:12px;color:#aad7ff;margin:2px}
+    .hr{height:1px;background:#22305c;border:0;margin:8px 0}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l2.39 4.84 5.34.78-3.86 3.76.91 5.32L12 14.77 6.22 16.7l.91-5.32L3.27 7.62l5.34-.78L12 2z" stroke="#8fb2ff"/></svg>
+        <h1>靈修筆記</h1>
+        <span class="tag">本機儲存</span>
+      </div>
+      <div class="bar">
+        <input id="q" placeholder="搜尋標題/經文/內容/標籤… (⌘/Ctrl+K)"/>
+        <button id="btnNew" class="primary">＋ 新增筆記</button>
+        <button id="btnSave">💾 儲存</button>
+        <button id="btnExport" class="ghost">⬇︎ 匯出JSON</button>
+        <label class="btn" for="importFile">⬆︎ 匯入JSON</label>
+        <input id="importFile" type="file" accept="application/json" class="hide"/>
+        <button id="btnLogout" class="danger">登出</button>
+      </div>
+    </header>
+
+    <!-- Auth -->
+    <section id="auth" class="card">
+      <div class="tabs">
+        <div class="tab active" data-tab="login">登入</div>
+        <div class="tab" data-tab="register">註冊</div>
+      </div>
+      <div id="loginPane">
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <label class="section-title">帳號</label>
+            <input id="loginUser" autocomplete="username" placeholder="輸入帳號" />
+          </div>
+          <div>
+            <label class="section-title">密碼</label>
+            <input id="loginPass" type="password" autocomplete="current-password" placeholder="輸入密碼" />
+          </div>
+        </div>
+        <div class="row right" style="margin-top:8px">
+          <button id="btnGuest" class="ghost">訪客模式</button>
+          <button id="btnLogin" class="primary">登入</button>
+        </div>
+      </div>
+      <div id="registerPane" class="hide">
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <label class="section-title">帳號</label>
+            <input id="regUser" placeholder="英數 3–24 字" />
+          </div>
+          <div>
+            <label class="section-title">密碼</label>
+            <input id="regPass" type="password" placeholder="至少 6 碼" />
+          </div>
+        </div>
+        <p class="muted" style="margin:6px 0">提醒：本網站<b>僅在本機瀏覽器</b>儲存資料，請勿在共用電腦保存敏感內容。</p>
+        <div class="row right"><button id="btnRegister" class="primary">建立帳號</button></div>
+      </div>
+    </section>
+
+    <!-- App -->
+    <section id="app" class="grid">
+      <aside class="card list">
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          <select id="filterMood" style="max-width:180px">
+            <option value="">全部心情</option>
+            <option>🙏 禱告</option>
+            <option>🕊️ 平安</option>
+            <option>🔥 火熱</option>
+            <option>😊 喜樂</option>
+            <option>🙂 感恩</option>
+            <option>😐 平靜</option>
+            <option>🙁 憂悶</option>
+            <option>😢 哀傷</option>
+          </select>
+          <select id="sortBy" style="max-width:180px">
+            <option value="updatedAt">排序：最近更新</option>
+            <option value="date">排序：靈修日期</option>
+            <option value="title">排序：標題</option>
+          </select>
+        </div>
+        <div class="hr"></div>
+        <div id="list"></div>
+        <div class="footer muted">共 <span id="count">0</span> 筆。提示：輸入框按 <b>Enter</b> 快速儲存。</div>
+      </aside>
+
+      <main class="card">
+        <div class="split">
+          <div>
+            <label class="section-title">靈修日期</label>
+            <input id="date" type="date"/>
+          </div>
+          <div>
+            <label class="section-title">心情</label>
+            <select id="mood">
+              <option>🙏 禱告</option>
+              <option>🕊️ 平安</option>
+              <option>🔥 火熱</option>
+              <option>😊 喜樂</option>
+              <option>🙂 感恩</option>
+              <option>😐 平靜</option>
+              <option>🙁 憂悶</option>
+              <option>😢 哀傷</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="section-title">經文（可輸入章節或關鍵字）</label>
+        <input id="scripture" placeholder="例如：羅 12:1–2 / 詩 23 / John 15"/>
+
+        <label class="section-title">標題</label>
+        <input id="title" placeholder="今天的信息主題…"/>
+
+        <label class="section-title">重點亮光</label>
+        <textarea id="highlights" placeholder="抓住 1–3 句最光的話…"></textarea>
+
+        <label class="section-title">默想 / 筆記</label>
+        <textarea id="content" placeholder="觀察（Observation）→ 解釋（Interpretation）→ 應用（Application）"></textarea>
+
+        <label class="section-title">回應禱告</label>
+        <textarea id="prayer" placeholder="向主回應、代求、宣告…"></textarea>
+
+        <label class="section-title">標籤（逗號分隔）</label>
+        <input id="tags" placeholder="如：信心, 愛, 聖靈"/>
+
+        <div class="row right" style="gap:8px;margin-top:10px">
+          <button id="btnCopyMD" class="ghost">複製 Markdown</button>
+          <button id="btnDelete" class="danger">刪除</button>
+          <button id="btnSave2" class="primary">💾 儲存筆記</button>
+        </div>
+        <p class="muted footer">資料僅儲存在此裝置的瀏覽器 LocalStorage 中；若清除瀏覽資料或更換裝置會遺失。建議定期 <b>匯出JSON</b> 備份。</p>
+      </main>
+    </section>
+  </div>
+
+<script>
+(() => {
+  // ===== Utilities =====
+  const $ = (sel) => document.querySelector(sel);
+  const el = (tag, attrs={}, children=[]) => { const n=document.createElement(tag); Object.entries(attrs).forEach(([k,v])=>{ if(k==='class') n.className=v; else if(k==='html') n.innerHTML=v; else n.setAttribute(k,v)}); children.forEach(c=>n.appendChild(c)); return n; };
+  const todayStr = () => new Date().toISOString().slice(0,10);
+  const id = () => 'n_' + Math.random().toString(36).slice(2,8) + Date.now().toString(36);
+  const fmtDate = (s) => { if(!s) return ''; const d=new Date(s); if(isNaN(d)) return s; return d.toLocaleDateString(); };
+  const toast = (msg) => { alert(msg); } // simple fallback
+
+  // ===== Storage Keys =====
+  const USERS_KEY = 'devos_users';
+  const CURRENT_KEY = 'devos_current_user';
+  const notesKey = (u) => `devos_${u}_notes`;
+
+  // ===== State =====
+  let currentUser = null;
+  let notes = [];
+  let currentId = null;
+  let query = '';
+
+  // ===== Crypto =====
+  const enc = new TextEncoder();
+  async function sha256(str){
+    const buf = await crypto.subtle.digest('SHA-256', enc.encode(str));
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  function randomSalt(len=16){
+    const a=new Uint8Array(len); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a));
+  }
+
+  // ===== Users =====
+  function loadUsers(){ try { return JSON.parse(localStorage.getItem(USERS_KEY)||'{}'); } catch { return {}; } }
+  function saveUsers(u){ localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+  function setCurrentUser(name){ currentUser = name; localStorage.setItem(CURRENT_KEY, name); $('#btnLogout').style.display = name? 'inline-block':'none'; document.title = name? `靈修筆記｜${name}` : '靈修筆記｜本機儲存'; }
+
+  async function register(username, password){
+    username = (username||'').trim(); if(!/^[A-Za-z0-9_\-]{3,24}$/.test(username)) throw new Error('帳號需為 3–24 位英數/底線/連字號');
+    if((password||'').length < 6) throw new Error('密碼至少 6 碼');
+    const users = loadUsers(); if(users[username]) throw new Error('此帳號已存在');
+    const salt = randomSalt(); const hash = await sha256(salt + password);
+    users[username] = { salt, hash, createdAt: Date.now() };
+    saveUsers(users); setCurrentUser(username); loadNotes(); renderAll();
+  }
+
+  async function login(username, password){
+    const users = loadUsers(); const u = users[username]; if(!u) throw new Error('找不到此帳號');
+    const hash = await sha256(u.salt + password);
+    if(hash !== u.hash) throw new Error('密碼錯誤');
+    setCurrentUser(username); loadNotes(); renderAll();
+  }
+
+  function guest(){ setCurrentUser('guest'); if(!localStorage.getItem(notesKey('guest'))){ localStorage.setItem(notesKey('guest'), JSON.stringify([sampleNote()])); } loadNotes(); renderAll(); }
+
+  // ===== Notes =====
+  function loadNotes(){ try { notes = JSON.parse(localStorage.getItem(notesKey(currentUser))||'[]'); } catch { notes=[]; } if(!Array.isArray(notes)) notes=[]; if(notes.length===0) { notes=[emptyNote()]; currentId=notes[0].id; saveNotes(); } }
+  function saveNotes(){ localStorage.setItem(notesKey(currentUser), JSON.stringify(notes)); }
+
+  function emptyNote(){ const d=todayStr(); return { id:id(), date:d, mood:'🙏 禱告', scripture:'', title:'', highlights:'', content:'', prayer:'', tags:[], createdAt:Date.now(), updatedAt:Date.now() }; }
+  function sampleNote(){ const n=emptyNote(); n.title='凡事交託'; n.scripture='腓立比書 4:6–7'; n.highlights='應當一無掛慮；只要凡事藉著禱告…'; n.content='O：保羅提醒我在憂慮時要轉向禱告。\nI：神的平安超越理性，在混亂中仍可保守我。\nA：今天值班遇到壓力時，先禱告 1 分鐘再處理。'; n.prayer='主啊，求祢的平安保守我的心思意念。阿們。'; n.tags=['焦慮','平安']; return n; }
+
+  function upsertNote(note){ const i = notes.findIndex(n=>n.id===note.id); note.updatedAt=Date.now(); if(i>=0) notes[i]=note; else notes.unshift(note); saveNotes(); renderList(); renderEditor(); }
+  function deleteNote(id){ const i=notes.findIndex(n=>n.id===id); if(i>=0){ notes.splice(i,1); if(notes.length===0) notes.unshift(emptyNote()); currentId = notes[0].id; saveNotes(); renderList(); renderEditor(); } }
+
+  function current(){ return notes.find(n=>n.id===currentId) || notes[0]; }
+
+  // ===== Render =====
+  function renderAll(){ const loggedIn = !!currentUser; $('#auth').style.display = loggedIn? 'none':'block'; $('#app').style.display = loggedIn? 'grid':'none'; if(loggedIn){ if(!currentId) currentId = (notes[0]||{}).id; renderList(); renderEditor(); $('#q').focus(); } }
+
+  function renderList(){ const list=$('#list'); list.innerHTML=''; const mood=$('#filterMood').value; let arr = [...notes];
+    // search
+    const q=query.trim().toLowerCase();
+    if(q){ arr = arr.filter(n=> [n.title,n.scripture,n.highlights,n.content,n.prayer,(n.tags||[]).join(',')].some(x=> (x||'').toLowerCase().includes(q))); }
+    if(mood){ arr = arr.filter(n=> n.mood===mood); }
+    const sortBy=$('#sortBy').value; arr.sort((a,b)=>{ if(sortBy==='title') return (a.title||'').localeCompare(b.title||''); if(sortBy==='date') return (b.date||'').localeCompare(a.date||''); return (b.updatedAt||0)-(a.updatedAt||0); });
+    $('#count').textContent = arr.length;
+
+    arr.forEach(n=>{
+      const it=el('div',{class:'item'+(n.id===currentId?' active':'')});
+      const t=el('div',{class:'title',html:`${escapeHtml(n.title||'(未命名)')} <span class="muted">· ${escapeHtml(n.scripture||'')}</span>`});
+      const meta=el('div',{class:'meta',html:`${escapeHtml(n.mood||'')}｜${escapeHtml(n.tags?.join('、')||'無標籤')}｜${fmtDate(n.date)}｜更新 ${new Date(n.updatedAt).toLocaleString()}`});
+      it.append(t,meta); it.onclick=()=>{ currentId=n.id; renderList(); renderEditor(); };
+      list.appendChild(it);
+    });
+  }
+
+  function renderEditor(){ const n=current(); if(!n) return;
+    $('#date').value = n.date || todayStr();
+    $('#mood').value = n.mood || '🙏 禱告';
+    $('#scripture').value = n.scripture||'';
+    $('#title').value = n.title||'';
+    $('#highlights').value = n.highlights||'';
+    $('#content').value = n.content||'';
+    $('#prayer').value = n.prayer||'';
+    $('#tags').value = (n.tags||[]).join(', ');
+  }
+
+  function readEditor(){ const n=current(); if(!n) return n; return {
+    ...n,
+    date: $('#date').value || todayStr(),
+    mood: $('#mood').value,
+    scripture: $('#scripture').value.trim(),
+    title: $('#title').value.trim(),
+    highlights: $('#highlights').value.trim(),
+    content: $('#content').value.trim(),
+    prayer: $('#prayer').value.trim(),
+    tags: ($('#tags').value||'').split(',').map(s=>s.trim()).filter(Boolean)
+  } }
+
+  function toMarkdown(n){
+    return `# ${n.title||'(未命名)'}\n\n- 日期：${n.date||''}\n- 經文：${n.scripture||''}\n- 心情：${n.mood||''}\n- 標籤：${(n.tags||[]).join(', ')}\n\n## 重點亮光\n${n.highlights||''}\n\n## 默想 / 筆記\n${n.content||''}\n\n## 回應禱告\n${n.prayer||''}\n`;
+  }
+
+  function download(filename, text){ const blob=new Blob([text],{type:'application/octet-stream'}); const url=URL.createObjectURL(blob); const a=el('a',{href:url,download:filename}); document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(url); a.remove();}, 100); }
+
+  function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+
+  // ===== Bindings =====
+  // Auth tabs
+  document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active'); const name=t.dataset.tab; $('#loginPane').classList.toggle('hide', name!=='login'); $('#registerPane').classList.toggle('hide', name!=='register');
+  }));
+
+  $('#btnRegister').onclick = async () => {
+    try{ await register($('#regUser').value, $('#regPass').value); } catch(e){ toast(e.message||e); }
+  };
+  $('#btnLogin').onclick = async () => {
+    try{ await login($('#loginUser').value, $('#loginPass').value); } catch(e){ toast(e.message||e); }
+  };
+  $('#btnGuest').onclick = () => guest();
+  $('#btnLogout').onclick = () => { if(confirm('確定要登出嗎？')){ setCurrentUser(null); currentId=null; notes=[]; renderAll(); $('#auth').scrollIntoView({behavior:'smooth'}); } };
+
+  // App actions
+  $('#btnNew').onclick = () => { const n=emptyNote(); notes.unshift(n); currentId=n.id; saveNotes(); renderList(); renderEditor(); };
+  $('#btnSave').onclick = saveCurrent; $('#btnSave2').onclick = saveCurrent;
+  function saveCurrent(){ const n=readEditor(); if(!n.title && !n.content){ if(!confirm('標題與內容為空，仍要儲存嗎？')) return; } upsertNote(n); toast('已儲存 ✅'); }
+
+  $('#btnDelete').onclick = () => { if(confirm('刪除此筆記？此動作無法復原。')){ deleteNote(currentId); toast('已刪除 🗑️'); } };
+
+  $('#btnCopyMD').onclick = async () => { const md = toMarkdown(readEditor()); try{ await navigator.clipboard.writeText(md); toast('已複製 Markdown'); } catch{ download((current().title||'note')+'.md', md); }
+  };
+
+  $('#btnExport').onclick = () => { const data = JSON.stringify({ user: currentUser, exportedAt: new Date().toISOString(), notes }, null, 2); download(`devos_${currentUser||'data'}.json`, data); };
+
+  $('#importFile').addEventListener('change', async (e)=>{
+    const file=e.target.files[0]; if(!file) return; if(!confirm('匯入將「覆蓋」目前所有筆記，確定？')) return;
+    try{ const text=await file.text(); const obj=JSON.parse(text); if(!Array.isArray(obj.notes)) throw new Error('格式錯誤'); notes=obj.notes.map(x=>({ ...emptyNote(), ...x })); currentId=(notes[0]||{}).id; saveNotes(); renderList(); renderEditor(); toast('匯入完成'); } catch(err){ toast('匯入失敗：'+(err.message||err)); }
+    e.target.value='';
+  });
+
+  $('#filterMood').onchange = renderList; $('#sortBy').onchange = renderList;
+  $('#q').addEventListener('input', (e)=>{ query=e.target.value; renderList(); });
+
+  // Quick save on Enter in inputs
+  ['#scripture','#title','#tags'].forEach(sel=> $(sel).addEventListener('keydown', (e)=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); saveCurrent(); } }));
+
+  // Cmd/Ctrl+K focus search
+  window.addEventListener('keydown', (e)=>{ if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); $('#q').focus(); } });
+
+  // ===== Init =====
+  (function init(){ const last = localStorage.getItem(CURRENT_KEY); if(last){ setCurrentUser(last); loadNotes(); } renderAll(); if(currentUser) $('#q').focus(); else $('#loginUser').focus(); })();
+})();
+</script>
+</body>
+</html>
